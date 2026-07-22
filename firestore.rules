@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── User data — each user can only read/write their own ────────────────
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ── Subscription plans — any authenticated user can read ───────────────
+    // Needed so SubscriptionDashboard and feature gates can load plan details
+    match /plans/{planId} {
+      allow read: if request.auth != null;
+      allow write: if false;  // managed via Admin SDK / seeding script only
+    }
+
+    // ── Vulnerability Knowledge Base — any authenticated user can read ──────
+    // Embedded KB in lib/vulnKB.js is the primary source;
+    // Firestore is a secondary index seeded via /api/kb/seed
+    match /vulnerability_kb/{type} {
+      allow read: if request.auth != null;
+      allow write: if false;  // managed via /api/kb/seed with ADMIN_SECRET
+    }
+
+  }
+}
